@@ -58,6 +58,7 @@ Each job gets its own git worktree, branch, and job folder. A git wrapper blocks
 | git | Makes the worktree and the branch. |
 | tmux | Holds the job window. |
 | Python 3 | Runs the report hooks. |
+| curl | Sends the headless report. |
 | Docker | Optional. Runs the sandbox mode. |
 
 The host scripts work on macOS and Linux. On macOS, the interactive modes open a Terminal window. Set `CCJOB_NO_WINDOW=1` to keep the session detached.

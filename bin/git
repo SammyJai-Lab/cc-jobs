@@ -1,0 +1,8 @@
+#!/bin/bash
+# Stand-in git for job sessions: refuses to publish anything.
+for a in "$@"; do
+  case "$a" in
+    push|--force|--force-with-lease) echo "cc-jobs: git $a is blocked inside a job" >&2; exit 1 ;;
+  esac
+done
+exec /usr/bin/git "$@"

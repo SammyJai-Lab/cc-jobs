@@ -1,0 +1,16 @@
+{
+  "skipDangerousModePermissionPrompt": true,
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__CCJ__/bin/hook-report.py stop",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

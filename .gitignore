@@ -1,0 +1,17 @@
+# Webhook credentials. Never commit these.
+.webhook
+*.env
+
+# Local job state
+runs/
+logs/
+briefs/
+.omc/
+**/.omc/
+hooks-backup-*/
+
+# Python and OS files
+__pycache__/
+*.pyc
+*.log
+.DS_Store

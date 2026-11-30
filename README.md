@@ -29,6 +29,7 @@ Each job gets its own git worktree, branch, and job folder. A git wrapper blocks
 - **Worktree:** a second working folder for one branch of a repository.
 - **Manager:** the name that selects the report webhook.
 - **Webhook:** an HTTP endpoint that receives a JSON POST.
+- **Socket:** the name that `tmux -L` uses to select a tmux server.
 
 ## What it does
 
@@ -57,7 +58,7 @@ Each job gets its own git worktree, branch, and job folder. A git wrapper blocks
 | Claude Code CLI | Runs the job. |
 | git | Makes the worktree and the branch. |
 | tmux | Holds the job window. |
-| Python 3 | Runs the report hooks. |
+| Python 3 | Runs the report hooks and `ccj`. |
 | curl | Sends the headless report. |
 | Docker | Optional. Runs the sandbox mode. |
 
@@ -69,7 +70,10 @@ The host scripts work on macOS and Linux. On macOS, the interactive modes open a
 git clone https://github.com/SammyJai-Lab/cc-jobs.git
 cd cc-jobs
 chmod +x ./*.sh bin/*
+ln -s "$PWD/bin/ccj" ~/.local/bin/ccj
 ```
+
+Put `~/.local/bin` in your `PATH` to run `ccj` from any folder. If a `ccj` file already exists in `~/.local/bin`, move it first.
 
 Build the sandbox image when you want sandbox mode:
 
@@ -133,6 +137,89 @@ Start a sandboxed job:
 
 The `[manager]` value routes the report. The default is `Ops`.
 
+## Manage tmux sessions
+
+`ccj` is an interactive session manager. It lists every tmux session on the host. The list includes cc-jobs jobs and sessions that cc-jobs did not start.
+
+<p align="center">
+  <img src="docs/screenshots/ccj.png" alt="The ccj session manager" width="1000">
+  <br>
+  <em>Example output. Names and paths are illustrative.</em>
+</p>
+
+Run `ccj` in a terminal:
+
+```bash
+ccj
+```
+
+The columns show the name, the job, the manager, the state, the window count, the age, and the path. The header shows the session count, the job count, and the auto-refresh state. The current session has the `cur` mark. The detail panel shows the job folder, the brief, the status, the manager, the worktree, and `SUMMARY.md`.
+
+| Key | Action |
+|---|---|
+| `Up` / `Down`, `j` / `k` | Move the cursor. |
+| `Enter` | Attach to the session. |
+| `e` | Open the edit menu. |
+| `r` | Rename the session. |
+| `x` | Close the selected session. |
+| `X` | Open the close menu. |
+| `Space` | Tick or untick a session in the close menu. |
+| `a` / `n` | Tick all or no sessions in the close menu. |
+| `Enter` | Close the ticked sessions. |
+| `/` | Filter the list by name, path, or job. |
+| `R` | Refresh the list now. |
+| `A` | Turn auto refresh on or off. |
+| `?` | Show the key help. |
+| `q` | Quit. |
+
+### Close several sessions
+
+Press `X` to open the close menu. The menu lists every session. It does not hide jobs, attached sessions, or the current session.
+
+<p align="center">
+  <img src="docs/screenshots/ccj-close.png" alt="The ccj close menu" width="1000">
+  <br>
+  <em>Example output. Names and paths are illustrative.</em>
+</p>
+
+Tick the sessions that you want to close. Press `Enter` to review the count. Press `y` to confirm.
+
+If you tick the session that runs `ccj`, the menu shows a warning. Type `yes` to confirm. `ccj` closes that session last.
+
+### Edit job files
+
+Press `e` to open the edit menu. The menu lists the job files that exist:
+
+- `brief.txt`
+- `prompt.txt`
+- `SUMMARY.md`
+- `manager.txt`
+- `status.txt`
+- `live.log`
+- `error.log`
+- `result.json`
+- `payload.json`
+
+`ccj` uses `$EDITOR` for text files. The default is `vi`. It uses `$PAGER` for logs. The default is `less`.
+
+A plain session has no job folder. The menu shows a message for that session.
+
+### Rename a session
+
+Press `r` in the UI, or run `ccj rename <old> <new>`. The name can have letters, digits, `_`, and `-`. A name cannot start with `-`.
+
+`ccj` warns before it renames a `job-*` session. The launch and attach scripts expect the standard name. The job details stay visible because `ccj` also finds the job by the worktree path.
+
+### Plain output
+
+```bash
+ccj list
+ccj jobs
+ccj --json
+```
+
+`ccj list` shows every session. `ccj jobs` shows the job sessions only. `ccj --json` writes machine-readable data.
+
 ## Commands
 
 | Command | Purpose |
@@ -147,6 +234,12 @@ The `[manager]` value routes the report. The default is `Ops`.
 | `./sandbox.sh send <project>-<slug> "text"` | Type a line into a sandbox window. |
 | `./sandbox.sh kill <project>-<slug>` | Remove a sandbox container. |
 | `python3 bin/post-outbox.py` | Post the reports that sandboxes left. |
+| `ccj` | Open the interactive session manager. |
+| `ccj list [--json]` | List all tmux sessions. |
+| `ccj jobs [--json]` | List the job sessions only. |
+| `ccj rename <old> <new> [--yes]` | Rename one session. |
+| `ccj close <name>` | Close one session. |
+| `ccj clean [--dry-run]` | Close the finished job sessions. |
 
 ## Job folder
 
@@ -233,6 +326,7 @@ export CCJOB_ANTHROPIC_MODEL="claude-sonnet-5-5"
 | `CCJOB_ANTHROPIC_BASE_URL` | local proxy | The API base URL for the sandbox. |
 | `CCJOB_ANTHROPIC_AUTH_TOKEN` | `PROXY_MANAGED` | The API token for the sandbox. |
 | `CCJOB_ANTHROPIC_MODEL` | local model | The model for the sandbox. |
+| `CCJ_TMUX_SOCKET` | the default server | The tmux socket for `ccj`. |
 
 ## Reports
 
@@ -261,6 +355,9 @@ The Stop hook sends an update after each turn. The end hook sends the final stat
 - The host posts sandbox reports only when you run `bin/post-outbox.py`.
 - The report format is simple. There is no retry queue on the host.
 - A job can stop for a decision. It writes the question to `SUMMARY.md`.
+- `ccj` shows one tmux server: the default server, or the server in `CCJ_TMUX_SOCKET`.
+- Sandbox sessions run inside Docker. `ccj` does not show them.
+- A renamed job session keeps its job details only when its pane is in the `ccjob-*` worktree.
 
 ## Contributing
 

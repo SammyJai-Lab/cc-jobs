@@ -16,7 +16,8 @@ Thank you for your help.
 
 ```bash
 bash -n ./*.sh
-python3 -m py_compile bin/*.py lib/*.py
+python3 -m py_compile bin/*.py lib/*.py bin/ccj
+python3 -m unittest discover -s tests -v
 ```
 
 5. Test the change on a real git repository. Use a test project, not your main work.

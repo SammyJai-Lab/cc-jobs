@@ -7,6 +7,7 @@ runs/
 logs/
 briefs/
 .omc/
+.kaneo/
 **/.omc/
 hooks-backup-*/
 
